@@ -8,8 +8,20 @@ window.ROLLEM_MODES = [
   { id: 'home', name: 'Home & Everyday', icon: '🏠', desc: 'Stuff in your house, car and bag' },
   { id: 'life', name: 'Life & Occasions', icon: '🎉', desc: 'Holidays, parties and daily life' },
   { id: 'words', name: 'Describe It', icon: '✨', desc: 'Hot, cold, sharp, sticky, and more' },
+  { id: 'sports', name: 'Sports & Games', icon: '🏆', desc: 'Teams, athletes, game day and play' },
+  { id: 'travel', name: 'Around the World', icon: '✈️', desc: 'Trips, cities, landmarks and getaways' },
   { id: 'after_dark', name: 'After Dark', icon: '🌙', desc: 'Bars, dates, bad habits. Grown-ups only', badge: 'PG-13' }
 ];
+// Categories re-homed into the newer modes (wins over a pack's own topic field)
+window.ROLLEM_TOPIC_OVERRIDE = (function () {
+  const t = {
+    sports: 'sport ball_sport olympics super_bowl stadium athlete sports_team board_game video_game bowling gym ski',
+    travel: 'vacation airport hotel cruise road_trip country city landmark map new_york train vacation_do souvenir'
+  };
+  const map = {};
+  Object.keys(t).forEach(k => t[k].split(' ').forEach(id => (map[id] = k)));
+  return map;
+})();
 window.ROLLEM_TOPIC = (function () {
   const t = {
     food: 'fruit vegetable breakfast pizza_topping dessert drink snack restaurant_order candy fridge grocery',
