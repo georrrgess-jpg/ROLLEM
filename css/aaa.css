@@ -349,3 +349,4 @@ body.xmas .prompt-card { background: radial-gradient(120% 140% at 0% 0%, rgba(25
 .stand-score { font-size: 38px; }
 #modes .scroll, #setup .scroll, #custom .scroll, #results .scroll { padding-top: 16px; }
 .btn-shine::after { z-index: -1; }
+@media (max-height: 600px) { .logo { margin-top: 6px; } body.xmas #home { padding-top: calc(var(--safe-t) + 18px); } .home-actions { gap: 8px; } }
