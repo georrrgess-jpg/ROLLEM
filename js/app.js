@@ -348,8 +348,8 @@
   let rolling = false;
   // WebGL dice (smooth rounded model); CSS cube stays as fallback
   const POSE = { x: 0.42, y: -0.58 };
-  const glRoll = window.Die3D ? Die3D(dieAir, { maxDpr: LITE ? 1.5 : 2 }) : { ok: false };
-  const glHero = window.Die3D ? Die3D($('#heroAir'), { maxDpr: LITE ? 1.25 : 2 }) : { ok: false };
+  const glRoll = window.Die3D ? Die3D(dieAir, { maxDpr: LITE ? 1.25 : 1.6 }) : { ok: false };
+  const glHero = window.Die3D ? Die3D($('#heroAir'), { maxDpr: LITE ? 1.25 : 1.75 }) : { ok: false };
   if (glHero.ok) glHero.setFaces(['R', 'O', 'L', 'E', 'M', '!']);
   let spinAnim = null, glowAnim = null;
   function spinProgress(k, keys) {
@@ -367,7 +367,7 @@
     if (dt <= 0 || dt > 200) return;
     perfSum += dt; perfN++;
     if (perfN >= 45) {
-      if (perfSum / perfN > 24) {
+      if (perfSum / perfN > 21) {
         degraded = true;
         [glRoll, glHero, glCustom].forEach(d => d && d.ok && d.setMaxDpr(1));
         document.body.classList.add('lite');

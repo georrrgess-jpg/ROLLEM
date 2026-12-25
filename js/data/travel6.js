@@ -8,7 +8,7 @@ window.ROLLEM_DATA.push(
   G: ["Gardens", "Gargoyles", "Gift Shops", "Gothic Churches", "Gelato", "Galeries Lafayette", "Grand Palais", "Gallery", "Gold Statues"],
   L: ["Louvre", "Lovers", "Love Locks", "Landmarks", "Lights", "Latin Quarter", "Luxury Stores", "Louis Vuitton Store", "Luxembourg Gardens", "Lampposts"],
   M: ["Mona Lisa", "Museums", "Mimes", "Moulin Rouge", "Macarons", "Metro", "Models", "Montmartre", "Monuments", "Markets", "Musicians"],
-  P: ["People Kissing", "Painters", "Pastries", "Poodles", "Palaces", "Pigeons", "Parks", "Paintings", "Patisserie", "Pont Neuf", "Pantheon", "Perfume Shops", "Pyramid at Louvre"],
+  P: ["Pastries", "Painters", "Palaces", "Poodles", "People Kissing", "Pigeons", "Parks", "Paintings", "Patisserie", "Pont Neuf", "Pantheon", "Perfume Shops", "Pyramid at Louvre"],
   R: ["River Seine", "Restaurants", "Romantic Couples", "River Cruise", "Roundabout", "Rain", "Rooftops", "Roses", "Red Awnings", "Rude Waiters"],
   S: ["Seine River", "Statues", "Street Artists", "Sidewalk Cafes", "Shops", "Sacre-Coeur", "Sculptures", "Subway", "Street Performers", "Stained Glass", "Scarves", "Snails", "Souvenir Stands"],
   T: ["Tourists", "Triumphal Arch", "Taxis", "Tour Buses", "Trees", "Tuileries Garden", "Trains", "Traffic", "Theaters", "Tarts"]

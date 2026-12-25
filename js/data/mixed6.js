@@ -62,7 +62,7 @@ window.ROLLEM_DATA.push(
   S: ["Steak", "Sausage", "Shrimp", "Salmon", "Shish Kabobs", "Swordfish", "Squash", "S'mores", "Spare Ribs", "Sirloin", "Sliders", "Scallops"],
   T: ["T-Bone Steak", "Turkey Burgers", "Tuna", "Tri-Tip", "Turkey", "Tomatoes", "Tofu", "Tacos", "Tilapia", "Teriyaki Chicken", "Turkey Legs", "Trout"],
   V: ["Veggies", "Veggie Burgers", "Venison", "Veal Chops", "Vegetable Kabobs", "Veggie Dogs", "Vidalia Onions"],
-  W: ["Wings", "Weenies", "Wieners", "Watermelon", "Wagyu", "Whole Chicken", "Whole Hog", "White Fish"]
+  W: ["Wings", "Wieners|Weenies", "Watermelon", "Wagyu", "Whole Chicken", "Whole Hog", "White Fish"]
 } },
 { id: "cooler", prompt: "Something in a cooler", topic: "food", answers: {
   A: ["Apple Juice", "Ale", "Apples", "Arnold Palmer", "Alcohol", "American Cheese", "Applesauce"],
