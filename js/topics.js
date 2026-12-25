@@ -4,7 +4,7 @@ window.ROLLEM_MODES = [
   { id: 'food', name: 'Food & Drink', icon: '🍕', desc: 'Snacks, sweets, drinks and dinner' },
   { id: 'nature', name: 'Animals & Nature', icon: '🦁', desc: 'Creatures, plants and the great outdoors' },
   { id: 'people', name: 'People & Places', icon: '🌎', desc: 'Names, jobs, cities and landmarks' },
-  { id: 'pop', name: 'Pop Culture', icon: '🎬', desc: 'Movies, TV, music, games and sports' },
+  { id: 'pop', name: 'Pop Culture', icon: '🎬', desc: 'Movies, TV, music and celebrities' },
   { id: 'home', name: 'Home & Everyday', icon: '🏠', desc: 'Stuff in your house, car and bag' },
   { id: 'life', name: 'Life & Occasions', icon: '🎉', desc: 'Holidays, parties and daily life' },
   { id: 'words', name: 'Describe It', icon: '✨', desc: 'Hot, cold, sharp, sticky, and more' },

@@ -247,3 +247,75 @@ body.xmas .home-hero::before { background: repeating-conic-gradient(from 0deg, r
 body.xmas .lr-tile { background: linear-gradient(150deg, #fff, #ffe9ec 40%, #ff9aa5); color: #c8102e;
   box-shadow: inset 0 0 0 5px rgba(255,255,255,.6), 0 12px 0 #9e0c22, 0 0 60px rgba(255, 80, 90, .7);
   background-image: repeating-linear-gradient(45deg, #fff 0 14px, #ffd6db 14px 28px); }
+
+/* ================= critic pass ================= */
+/* 1-2: decorations stay behind the UI; garland gets its own room */
+#snow { z-index: 0; }
+.flake { opacity: min(var(--op), .6); }
+body.xmas .screen:not(#answer):not(#faceoff) { padding-top: calc(var(--safe-t) + 26px); }
+body[data-screen="answer"] #xmasLights, body[data-screen="faceoff"] #xmasLights { opacity: 0; transition: opacity .3s; }
+#xmasLights { transition: opacity .3s; }
+/* 3: featured mode cards: dark, readable fills with coloured edges */
+.mode-card.featured { background: linear-gradient(135deg, #3a1460, #24103f 55%, #3a1248) padding-box, linear-gradient(140deg, var(--gold-2), var(--gold) 40%, var(--pink)) border-box !important; }
+body.xmas .mode-card[data-mode="xmas"] { background: linear-gradient(135deg, #8f1026, #4a1020 50%, #0d4a2a) padding-box, linear-gradient(140deg, #ff6b78, #ffd23c 50%, #3ddc84) border-box !important; }
+.mode-card .m-count { color: rgba(255,255,255,.62); }
+.mode-card.featured .m-count, body.xmas .mode-card[data-mode="xmas"] .m-count { color: rgba(255,255,255,.8); }
+.mode-card .badge { box-shadow: 0 2px 8px rgba(0,0,0,.35); }
+/* 4: two-player podium stays centred */
+.podium:has(.pod.empty) { grid-template-columns: repeat(2, minmax(0, 130px)); justify-content: center; }
+.pod.empty { display: none; }
+.pod.p1 .pod-block { height: 170px; } .pod.p2 .pod-block { height: 128px; }
+/* 5: roll hint clears the landing disc */
+.tap-hint { margin-top: 76px; }
+.turn-tag, .roll-sub { transition: opacity .3s; }
+#roll.rolling-now .turn-tag, #roll.rolling-now .roll-sub { opacity: .25; }
+/* 6: ribbon + hat */
+.xmas-ribbon { margin-bottom: 22px; }
+.xmas-hat { left: -10%; top: -30%; width: 74%; height: auto; transform: rotate(-16deg); background: none !important; }
+.xmas-hat::before, .xmas-hat::after { content: none !important; }
+.xmas-hat svg { width: 100%; height: auto; display: block; filter: drop-shadow(0 4px 0 rgba(0,0,0,.25)); }
+/* 7: standings fill the screen */
+#standings .scroll { display: flex; flex-direction: column; }
+#standings .scroll > :first-child { margin-top: auto; }
+#standings .scroll > :last-child { margin-bottom: auto; }
+.stand-row { min-height: 76px; }
+.stand-score { font-size: 30px; }
+/* 8: customize */
+.custom-preview { padding-bottom: 48px; }
+#custom .swatch-grid { grid-template-columns: repeat(4, 1fr); }
+#custom .die-chip { width: 44px; height: 44px; font-size: 26px; }
+/* 9: timer chips on one row */
+#timerChips { grid-template-columns: repeat(5, 1fr); }
+/* 10: soft scroll edges */
+#setup .scroll, #modes .scroll, #custom .scroll, #standings .scroll, #results .scroll {
+  mask-image: linear-gradient(transparent, #000 14px, #000 calc(100% - 28px), transparent);
+  -webkit-mask-image: linear-gradient(transparent, #000 14px, #000 calc(100% - 28px), transparent); }
+/* 11: reveal on short phones */
+@media (max-height: 600px) {
+  .slot { height: 36px; } .board { gap: 4px; padding: 6px; } .slot-back .cnt { height: 28px; font-size: 18px; } .slot-back .ans { font-size: 14px; }
+  .rev-prompt { font-size: 17px; } .your-answer { padding: 4px 12px; font-size: 16px; }
+  .verdict .v-title { font-size: 20px; flex-basis: auto; } .verdict .v-pts { font-size: 30px; } .verdict .v-break { display: none; }
+  .board-wrap { padding: 6px; }
+}
+/* 12: narrow answer HUD */
+@media (max-width: 360px) { #rerollBtn .rr-txt { display: none; } #rerollBtn { padding: 0 12px; } .timer-num { min-width: 66px; font-size: 32px; } }
+/* 13: prompt label + calmer number box (the ring is the hero) */
+.prompt-card .prompt-label { margin-top: 6px; color: rgba(255,255,255,.7); }
+.timer-num { text-shadow: none; box-shadow: inset 0 1px 0 rgba(255,255,255,.15); }
+/* 14: small-phone home */
+@media (max-width: 360px) {
+  .tagline { font-size: 15px; } .pill { font-size: 11px; padding: 5px 8px; }
+  .home-sub .btn { font-size: 16px; padding: 0 8px; white-space: nowrap; }
+}
+/* 15: Christmas cohesion */
+body.xmas .slot-front { background: linear-gradient(180deg, #1fa463 0%, #137a3c 48%, #0d5e2e 52%, #11693a 100%); }
+body.xmas .slot-front span { background: radial-gradient(circle at 40% 30%, #1f8a4c, #08401f); }
+body.xmas .slot-back { background: linear-gradient(180deg, #2fc171 0%, #189150 50%, #137a3c 100%); }
+body.xmas .board { background: linear-gradient(180deg, #04170c, #0a2617) !important; }
+body.xmas .mic-btn { background: linear-gradient(180deg, #3ddc84, #1fa463); box-shadow: 0 5px 0 #0d5e2e, 0 10px 20px rgba(31, 164, 99, .35); }
+body.xmas .at-slots i { background: linear-gradient(180deg, #2fc171, #137a3c); }
+body.xmas .at-slots i:first-child { background: linear-gradient(180deg, #fff1b0, var(--gold) 60%, #f2a516); }
+/* extras */
+.letter-reveal { background: radial-gradient(circle at 50% 48%, rgba(255, 170, 40, .3), transparent 45%), rgba(10, 5, 30, .965) !important; }
+body.xmas .letter-reveal { background: radial-gradient(circle at 50% 48%, rgba(255, 80, 90, .28), transparent 45%), rgba(4, 16, 10, .965) !important; }
+.btn-primary:disabled { opacity: 1; filter: grayscale(.85) brightness(.55); box-shadow: 0 6px 0 #3a3550; }

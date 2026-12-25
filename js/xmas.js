@@ -28,8 +28,8 @@
   const N = lite ? 14 : 34;
   let html = '';
   for (let i = 0; i < N; i++) {
-    const big = Math.random() < 0.3, sz = big ? 12 + Math.random() * 10 : 4 + Math.random() * 5;
-    html += `<span class="flake${big ? ' big' : ''}" style="left:${(Math.random() * 100).toFixed(1)}%;--sz:${sz.toFixed(1)}px;--dur:${(9 + Math.random() * 10).toFixed(1)}s;--delay:${(-Math.random() * 18).toFixed(1)}s;--dx:${Math.round(Math.random() * 80 - 40)}px;--op:${(0.45 + Math.random() * 0.5).toFixed(2)}">${big ? '❄' : ''}</span>`;
+    const big = Math.random() < 0.12, sz = big ? 12 + Math.random() * 10 : 4 + Math.random() * 5;
+    html += `<span class="flake${big ? ' big' : ''}" style="left:${(Math.random() * 100).toFixed(1)}%;--sz:${sz.toFixed(1)}px;--dur:${(9 + Math.random() * 10).toFixed(1)}s;--delay:${(-Math.random() * 18).toFixed(1)}s;--dx:${Math.round(Math.random() * 80 - 40)}px;--op:${(0.3 + Math.random() * 0.3).toFixed(2)}">${big ? '❄' : ''}</span>`;
   }
   snow.innerHTML = html;
 
@@ -59,7 +59,14 @@
     const logo = hero.querySelector('.logo');
     hero.insertBefore(rib, logo);
     const first = logo && logo.querySelector('.ch');
-    if (first) { const hat = document.createElement('span'); hat.className = 'xmas-hat'; hat.setAttribute('aria-hidden', 'true'); first.appendChild(hat); }
+    if (first) {
+      const hat = document.createElement('span'); hat.className = 'xmas-hat'; hat.setAttribute('aria-hidden', 'true');
+      hat.innerHTML = '<svg viewBox="0 0 100 80"><defs><linearGradient id="hatR" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff5a6a"/><stop offset=".55" stop-color="#d0122f"/><stop offset="1" stop-color="#8e0a20"/></linearGradient><linearGradient id="hatW" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#d9dde8"/></linearGradient></defs>' +
+        '<path d="M14 62 C 22 30, 46 10, 70 12 C 84 13, 92 22, 94 34 C 86 26, 74 24, 66 30 C 60 40, 60 52, 62 62 Z" fill="url(#hatR)"/>' +
+        '<path d="M30 50 C 38 32, 52 22, 66 20" stroke="rgba(255,255,255,.35)" stroke-width="4" fill="none" stroke-linecap="round"/>' +
+        '<rect x="6" y="56" width="66" height="18" rx="9" fill="url(#hatW)"/><circle cx="92" cy="38" r="9" fill="url(#hatW)"/></svg>';
+      first.appendChild(hat);
+    }
   }
   const tag = document.querySelector('.tagline');
   if (tag) tag.innerHTML = 'Roll a letter. <b>Beat the clock.</b> Hit the board.';

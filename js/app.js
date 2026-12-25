@@ -24,6 +24,7 @@
   const ROUNDS = [3, 5, 7, 10];
   const MULTS = [2, 3];
   const MAX_PLAYERS = 12;
+  if (window.ROLLEM_XMAS) COLORS.splice(0, COLORS.length, '#e8213b', '#1fa463', '#f2a516', '#2f7dd1', '#b8325a', '#14a39b', '#d9661c', '#7b4fd1', '#c0283f', '#3f9e4b', '#e0b000', '#5a7fe0');
 
   // ---------- persistent prefs ----------
   const store = {
@@ -89,6 +90,7 @@
   let active = null;
   function show(id) {
     const next = document.getElementById(id);
+    document.body.dataset.screen = id;
     if ((id === 'home' || id === 'custom') && window.RollemLooks && typeof settings !== 'undefined') RollemLooks.applyDice(homeDice());
     if (active === next) return;
     if (active) {
@@ -274,7 +276,7 @@
     renderChips($('#multChips'), MULTS, settings.mult, v => (v === 2 ? '2× Double' : '3× Triple'), 'mult');
     renderChips($('#judgeChips'), ['vote', 'strict'], settings.judge, v => (v === 'vote' ? 'Player judges' : 'Strict: list only'), 'judge');
     renderChips($('#ratingChips'), ['pg13', 'family'], settings.rating, v => (v === 'pg13' ? 'PG-13' : 'Family'), 'rating');
-    renderChips($('#styleChips'), ['classic', 'faceoff'], settings.style, v => (v === 'classic' ? '🎲 Classic turns' : '⚡ Face-Off buzzer'), 'style');
+    renderChips($('#styleChips'), ['classic', 'faceoff'], settings.style, v => (v === 'classic' ? '🎲 Classic' : '⚡ Face-Off'), 'style');
     renderChips($('#orderChips'), ['rotate', 'same'], settings.order, v => (v === 'rotate' ? 'Rotate first player' : 'Same order'), 'order');
     renderStyleHints();
     const m = modeOf(settings.mode);
@@ -413,7 +415,7 @@
     [die, dieAir, dieShadow].forEach(el => el.getAnimations().forEach(a => a.cancel()));
     ['#shock1', '#shock2'].forEach(s => $(s).classList.remove('go'));
     $('#letterReveal').hidden = true;
-    die.classList.add('idle'); dieAir.classList.add('bob');
+    die.classList.add('idle'); dieAir.classList.add('bob'); $('#roll').classList.remove('rolling-now');
     setFaces('ROLLEM'.split(''));
     $('#tapHint').classList.remove('hide');
   }
@@ -479,7 +481,7 @@
     E.recordTurn(history, turn); saveHistory();
     G.turn = turn;
     $('#tapHint').classList.add('hide');
-    die.classList.remove('idle'); dieAir.classList.remove('bob');
+    die.classList.remove('idle'); dieAir.classList.remove('bob'); $('#roll').classList.add('rolling-now');
     die.getAnimations().forEach(a => a.cancel());
 
     // Pick a throw style (never the same one twice in a row). Everything is transform-only (GPU compositor).
@@ -557,7 +559,7 @@
     setAnswerState('lock');
     const rr = $('#rerollBtn');
     rr.disabled = p.rerolls < 1;
-    rr.textContent = p.rerolls > 0 ? '↻ Reroll' : '↻ Used';
+    rr.innerHTML = `<span class="rr-ico">↻</span><span class="rr-txt"> ${p.rerolls > 0 ? 'Reroll' : 'Used'}</span>`;
     rr.setAttribute('aria-label', p.rerolls > 0 ? 'Reroll letter (one per game)' : 'Reroll already used');
     const mb = $('#ansMult');
     if (G.fo && G.fo.banner) { mb.hidden = false; mb.textContent = G.fo.banner; }
