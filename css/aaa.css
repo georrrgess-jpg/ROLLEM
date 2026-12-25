@@ -319,3 +319,33 @@ body.xmas .at-slots i:first-child { background: linear-gradient(180deg, #fff1b0,
 .letter-reveal { background: radial-gradient(circle at 50% 48%, rgba(255, 170, 40, .3), transparent 45%), rgba(10, 5, 30, .965) !important; }
 body.xmas .letter-reveal { background: radial-gradient(circle at 50% 48%, rgba(255, 80, 90, .28), transparent 45%), rgba(4, 16, 10, .965) !important; }
 .btn-primary:disabled { opacity: 1; filter: grayscale(.85) brightness(.55); box-shadow: 0 6px 0 #3a3550; }
+
+/* ================= critic pass 2 ================= */
+@media (max-height: 600px) {
+  .home-pills { display: none; }
+  .xmas-ribbon { margin: 0 0 10px; font-size: 16px; padding: 5px 16px; }
+  #home .hero-die { --s: 64px; }
+  .buzz { width: 108px; }
+  .fo-half { gap: 4px; padding: 6px; }
+  .splash-big { font-size: 52px; }
+  .ans-scores { display: none; }
+  .prompt-card .ring-timer { width: 110px; height: 110px; }
+  .prompt-card .ring-timer .letter-tile { width: 72px; height: 72px; font-size: 46px; }
+  .final-badge { font-size: 11px; white-space: nowrap; padding: 6px 12px; }
+}
+body.xmas .chip[aria-checked="true"] { background: linear-gradient(180deg, #ff5a66, #c8102e); box-shadow: 0 4px 0 #7a0a1c, 0 8px 18px rgba(200, 16, 46, .4); }
+.xmas-hat { width: 112%; left: -22%; top: -40%; transform: rotate(-20deg); }
+#splash { background: radial-gradient(circle at 50% 45%, rgba(120, 50, 0, .96), rgba(18, 10, 48, .98) 70%); }
+body.xmas #splash { background: radial-gradient(circle at 50% 45%, rgba(130, 16, 34, .96), rgba(4, 22, 12, .98) 70%); }
+.btn-primary:disabled { filter: none; background: linear-gradient(180deg, #4a4668, #34304e); color: #b7b2d4; box-shadow: 0 6px 0 #221f38; text-shadow: none; }
+.btn-primary:disabled::before { display: none; }
+body.xmas .prompt-card { background: radial-gradient(120% 140% at 0% 0%, rgba(255, 210, 60, .12), transparent 55%), linear-gradient(160deg, #5a1220, #0d3a24) padding-box, linear-gradient(140deg, #ffd23c, #ff6b78, #3ddc84) border-box !important; border: 2px solid transparent !important; }
+@media (min-height: 780px) {
+  .prompt-card .ring-timer { width: 184px; height: 184px; }
+  .prompt-card .ring-timer .letter-tile { width: 122px; height: 122px; font-size: 80px; }
+}
+.stand-row { min-height: 96px; gap: 16px; }
+.stand-row .avatar { width: 56px; height: 56px; border-radius: 17px; font-size: 28px; }
+.stand-score { font-size: 38px; }
+#modes .scroll, #setup .scroll, #custom .scroll, #results .scroll { padding-top: 16px; }
+.btn-shine::after { z-index: -1; }

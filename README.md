@@ -11,7 +11,10 @@ ROLL'EM is a pass-and-play party word game for 2–12 players on one phone. It m
 4. The survey board flips over to show the top 5 answers from "100 people".
 
 ## Modes
-**Unlimited** mixes every category. There are also topic modes: Food & Drink, Animals & Nature, People & Places, Pop Culture, Home & Everyday, Life & Occasions, Describe It, and **After Dark** (PG-13: bars, dating, bad habits). Unlimited can be set to PG-13 (includes After Dark) or Family.
+**Unlimited** mixes every category. There are also topic modes: Food & Drink, Animals & Nature, People & Places, Pop Culture, Sports & Games, Around the World, Home & Everyday, Life & Occasions, Describe It, and **After Dark** (PG-13: bars, dating, bad habits). Unlimited can be set to PG-13 (includes After Dark) or Family.
+
+## Christmas Day
+On December 25 (the device's local date) ROLL'EM switches itself into a festive theme: falling snow, a twinkling light garland, a red and green palette, a Santa hat on the logo, a Holly die, sleigh-bell sounds and a **Christmas Special** mode. It switches itself off afterwards. To preview it on any day, add `?xmas=1` to the URL; `?xmas=0` forces it off.
 
 ## Customize
 Choose from 12 menu themes and 13 dice designs (Classic, Ruby, Onyx, Gold, Sapphire, Mint, Bubblegum, Marble, Wood, Neon, Galaxy, Lava, Lakers). Each player can also pick their own dice from the dice button on their row in setup; it's used on their turns.
@@ -47,8 +50,10 @@ js/engine.js          pure game logic: matching, autocorrect, scoring, prompt pi
 js/app.js             screen flow / UI controller
 js/audio.js           synthesized sound effects, adaptive tension music and haptics (no audio files)
 js/fx.js              confetti and particle canvas
-js/die3d.js           WebGL rounded-cube die (CSS cube fallback)
-js/data/*.js          prompt packs (270 categories)
+js/die3d.js           WebGL rounded-cube die with studio lighting (CSS cube fallback)
+js/xmas.js            Christmas Day theme
+css/aaa.css           premium visual layer (glass panels, game-show board, hero timer, festive styles)
+js/data/*.js          prompt packs (330 categories)
 js/topics.js          game modes and the topic of each category
 js/themes.js          12 menu themes and 12 dice designs
 tools/validate-data.js  checks prompt packs
