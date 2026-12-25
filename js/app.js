@@ -3,11 +3,13 @@
   'use strict';
   const E = window.RollemEngine;
   const MODES = window.ROLLEM_MODES || [{ id: 'all', name: 'Unlimited', icon: '🎲', desc: '' }];
-  const topicOf = c => c.topic || (window.ROLLEM_TOPIC || {})[c.id] || 'misc';
+  const topicOf = c => (window.ROLLEM_TOPIC_OVERRIDE || {})[c.id] || c.topic || (window.ROLLEM_TOPIC || {})[c.id] || 'misc';
   function catsForMode(mode, rating) {
     return window.ROLLEM_DATA.filter(c => {
       const t = topicOf(c);
+      if (t === 'xmas') return !!window.ROLLEM_XMAS && (mode === 'xmas' || mode === 'all');
       if (mode === 'all') return rating === 'family' ? t !== 'after_dark' : true;
+      if (mode === 'xmas') return ['christmas', 'winter', 'holiday', 'gift', 'cold', 'xmas_gift'].includes(c.id);
       return t === mode;
     });
   }
@@ -29,7 +31,9 @@
     set(k, v) { try { localStorage.setItem('rollem.' + k, JSON.stringify(v)); } catch (e) {} }
   };
   const settings = Object.assign({ timer: 20, rounds: 5, mult: 2, judge: 'vote', mode: 'all', rating: 'pg13', theme: 'midnight', dice: 'classic', order: 'rotate', style: 'classic' }, store.get('settings', {}));
-  if (window.RollemLooks) { RollemLooks.applyTheme(settings.theme); RollemLooks.applyDice(settings.dice); }
+  // On Christmas Day the festive theme + Holly die take over (unless a non-default die was picked)
+  const homeDice = () => (window.ROLLEM_XMAS && settings.dice === 'classic' ? 'holly' : settings.dice);
+  if (window.RollemLooks) { RollemLooks.applyTheme(window.ROLLEM_XMAS ? 'xmas' : settings.theme); RollemLooks.applyDice(homeDice()); }
 
   // Low-end / reduced-motion devices get a lighter effects budget (fewer particles, no extra filters).
   const LITE = (navigator.hardwareConcurrency > 0 && navigator.hardwareConcurrency <= 4) ||
@@ -59,7 +63,7 @@
   if (!Array.isArray(setupNames) || setupNames.length < 2) setupNames = ['', ''];
   let setupDice = store.get('playerDice', []);
   if (!Array.isArray(setupDice)) setupDice = [];
-  const diceOf = i => setupDice[i] || settings.dice;
+  const diceOf = i => setupDice[i] || homeDice();
   const L = () => window.RollemLooks;
   const diceChip = id => {
     const d = (L().DICE.find(x => x.id === id) || L().DICE[0]);
@@ -85,7 +89,7 @@
   let active = null;
   function show(id) {
     const next = document.getElementById(id);
-    if ((id === 'home' || id === 'custom') && window.RollemLooks && typeof settings !== 'undefined') RollemLooks.applyDice(settings.dice);
+    if ((id === 'home' || id === 'custom') && window.RollemLooks && typeof settings !== 'undefined') RollemLooks.applyDice(homeDice());
     if (active === next) return;
     if (active) {
       const prev = active;
@@ -130,12 +134,13 @@
   $('#menuSound').addEventListener('click', toggleSound);
 
   // ---------- HOME ----------
-  $('#playBtn').addEventListener('click', () => { Sound.select(); renderModes(); show('modes'); });
+  $('#playBtn').addEventListener('click', () => { Sound.select(); if (window.ROLLEM_XMAS) Sound.jingle(); renderModes(); show('modes'); });
   $('#customBtn').addEventListener('click', () => { Sound.select(); renderCustom(); show('custom'); });
 
   // ---------- MODES ----------
   const modeOf = id => MODES.find(m => m.id === id) || MODES[0];
   function renderModes() {
+    if (!MODES.find(m => m.id === settings.mode)) settings.mode = 'all';
     $('#modeList').innerHTML = MODES.map((m, i) => {
       const n = catsForMode(m.id, m.id === 'all' ? settings.rating : 'pg13').length;
       return `<button class="mode-card ${m.id === 'all' ? 'featured' : ''}" data-mode="${m.id}" style="animation-delay:${i * 35}ms">
@@ -156,11 +161,11 @@
   function renderCustom() {
     const L = window.RollemLooks; if (!L) return;
     if (!glCustom && window.Die3D) { glCustom = Die3D($('#customAir'), { maxDpr: LITE ? 1.25 : 2 }); if (glCustom.ok) glCustom.setFaces(['A', 'B', 'C', 'R', 'E', 'M']); }
-    $('#diceGrid').innerHTML = L.DICE.map(d => `<button class="swatch" role="radio" aria-checked="${d.id === settings.dice}" data-dice="${d.id}">
+    $('#diceGrid').innerHTML = L.DICE.map(d => `<button class="swatch" role="radio" aria-checked="${d.id === homeDice()}" data-dice="${d.id}">
       ${diceChip(d.id)}<span>${d.name}</span></button>`).join('');
     $('#themeGrid').innerHTML = L.THEMES.map(t => `<button class="swatch" role="radio" aria-checked="${t.id === settings.theme}" data-theme="${t.id}">
       <span class="theme-chip" style="background:radial-gradient(70% 90% at 25% 20%, rgba(${t.o1}), transparent 70%), radial-gradient(70% 90% at 85% 90%, rgba(${t.o2}), transparent 70%), linear-gradient(180deg, ${t.hi}, ${t.bg0})"></span><span>${t.name}</span></button>`).join('');
-    $('#diceName').textContent = (L.DICE.find(d => d.id === settings.dice) || L.DICE[0]).name;
+    $('#diceName').textContent = (L.DICE.find(d => d.id === homeDice()) || L.DICE[0]).name;
     $('#themeName').textContent = (L.THEMES.find(t => t.id === settings.theme) || L.THEMES[0]).name;
   }
   $('#diceGrid').addEventListener('click', e => {
@@ -532,7 +537,7 @@
     const lr = $('#letterReveal');
     $('#lrTile').textContent = turn.letter;
     lr.hidden = false; lr.classList.remove('out'); restart(lr);
-    Sound.stinger();
+    Sound.stinger(); if (window.ROLLEM_XMAS) Sound.jingle();
     setTimeout(() => FX.burst(window.innerWidth / 2, window.innerHeight * 0.46, 90, { speed: 13 }), 180);
     await sleep(1250);
     lr.classList.add('out');
@@ -558,6 +563,10 @@
     if (G.fo && G.fo.banner) { mb.hidden = false; mb.textContent = G.fo.banner; }
     else if (mult() > 1) { mb.hidden = false; mb.textContent = `Final round · ${mult()}× points`; } else mb.hidden = true;
     rr.hidden = !!G.fo;
+    const top = t.counts[0] * mult();
+    $('#ansTeaserText').innerHTML = `The <b>#1</b> answer is worth up to <b>${top + 10 * mult()}</b> pts`;
+    $('#ansScores').innerHTML = (G.fo ? [G.players[G.fo.bot], G.players[G.fo.top]] : ranked().map(x => x.p)).slice(0, 6).map(pl =>
+      `<span class="as-chip ${pl === p ? 'me' : ''}" style="--c:${pl.color}">${avatar(pl, 'sm')}<b>${pl.score}</b></span>`).join('');
     show('answer');
     Sound.whoosh();
     startTimer(G.fo ? FO_TIME() : settings.timer, G.carry);
@@ -641,6 +650,16 @@
   // ---------- timer ----------
   const RING_C = 2 * Math.PI * 47, rtFg = $('#rtFg'), ansScr = $('#answer'), danger = $('#danger');
   rtFg.style.strokeDasharray = RING_C.toFixed(1);
+  const rtHead = document.getElementById('rtHeadG');
+  (function ticks() { // 40 tick marks just outside the ring
+    let g = '';
+    for (let i = 0; i < 40; i++) {
+      const a = (i / 40) * Math.PI * 2, r1 = 53.5, r2 = i % 5 ? 56 : 58;
+      g += `<line class="${i % 5 ? '' : 'major'}" x1="${(52 + r1 * Math.cos(a)).toFixed(2)}" y1="${(52 + r1 * Math.sin(a)).toFixed(2)}" x2="${(52 + r2 * Math.cos(a)).toFixed(2)}" y2="${(52 + r2 * Math.sin(a)).toFixed(2)}"/>`;
+    }
+    document.getElementById('rtTicks').innerHTML = g;
+  })();
+  const setHead = f => rtHead.setAttribute('transform', `rotate(${(f * 360).toFixed(1)} 52 52)`);
   let lastHue = -1;
   function setTimerColor(f) {
     // teal (160) -> gold (45) -> red (0) as time runs out
@@ -660,6 +679,7 @@
     num.textContent = T.lastSec;
     fill.style.transform = `scaleX(${left / T.total})`;
     rtFg.style.strokeDashoffset = (RING_C * (1 - left / T.total)).toFixed(1);
+    setHead(left / T.total);
     function frame(now) {
       if (G.timer !== T) return;
       if (!pauses.size) {
@@ -678,6 +698,7 @@
         }
         fill.style.transform = `scaleX(${f})`;
         rtFg.style.strokeDashoffset = (RING_C * (1 - f)).toFixed(1);
+        setHead(f);
         setTimerColor(f);
         if (T.left <= 0) { timeUp(); return; }
       }
@@ -1154,12 +1175,19 @@
       const rk = rankOf(p.score), lead = rk === 1, tiedLead = lead && now.filter(x => x.p.score === p.score).length > 1;
       const sub = p.streak >= 2 ? `🔥 ${p.streak} in a row` : !lead ? `${now[0].p.score - p.score} behind` : tiedLead ? 'Tied for the lead' : 'In the lead';
       return `<li class="stand-row ${lead ? 'first' : ''}" data-i="${i}">
-        <span class="stand-rank">${rk}</span>${avatar(p)}
+        <span class="stand-bar" style="--w:${now[0].p.score ? Math.round(100 * p.score / now[0].p.score) : 0}%;--c:${p.color}"></span>
+        <span class="stand-rank ${rk <= 3 ? 'medal' : ''}">${rk <= 3 ? ['🥇', '🥈', '🥉'][rk - 1] : rk}</span>${avatar(p)}
         <span class="stand-name">${esc(p.name)}${lead ? '<span class="crown" aria-hidden="true">👑</span>' : ''}<small>${sub}</small></span>
         <span class="stand-right"><span class="stand-score" data-from="${G.roundStart[i]}" data-to="${p.score}">${G.roundStart[i]}</span>
         <span class="stand-delta ${d ? '' : 'zero'}">+${d}</span></span>
       </li>`;
     }).join('');
+    const rl = G.log.filter(l => l.round === G.round);
+    const best = rl.filter(l => l.pts > 0).sort((x, y) => y.pts - x.pts)[0];
+    const tops = rl.filter(l => l.kind === 'board' && l.rank === 0).length, hits = rl.filter(l => l.kind === 'board').length;
+    $('#standRecap').innerHTML = `<div class="recap-title">Round ${G.round} recap</div><div class="recap-grid">
+      <div><span>⭐ Best answer</span><b>${best ? esc(best.answer) + ' · ' + best.pts : '—'}</b><small>${best ? esc(best.player.name) : 'Nobody scored'}</small></div>
+      <div><span>🎯 Board hits</span><b>${hits} / ${rl.length}</b><small>${tops} top answer${tops === 1 ? '' : 's'}</small></div></div>`;
     show('standings');
     // FLIP: rows slide from their previous rank to the new one
     const rows = $$('#standList .stand-row');
@@ -1245,17 +1273,17 @@
     const app = document.getElementById('app');
     app.style.height = h + 'px';
     app.style.transform = top ? `translate3d(0, ${top}px, 0)` : '';
-    document.body.classList.toggle('kb', fullH - h > 140 || document.activeElement === input);
+    document.body.classList.toggle('kb', fullH - h > 140);
   }
   if (vv) {
     vv.addEventListener('resize', fitViewport);
     vv.addEventListener('scroll', fitViewport);
     window.addEventListener('orientationchange', () => setTimeout(() => { fullH = vv.height; fitViewport(); }, 400));
   }
-  input.addEventListener('focus', () => { document.body.classList.add('kb'); setTimeout(() => { window.scrollTo(0, 0); fitViewport(); }, 60); });
+  input.addEventListener('focus', () => { setTimeout(() => { window.scrollTo(0, 0); fitViewport(); }, 60); setTimeout(fitViewport, 450); });
   input.addEventListener('blur', () => {
     // delay the layout change so a tap that caused the blur still lands on the button it was aimed at
-    setTimeout(() => { if (document.activeElement !== input) document.body.classList.remove('kb'); fitViewport(); }, 260);
+    setTimeout(fitViewport, 260);
   });
 
   // ---------- boot ----------

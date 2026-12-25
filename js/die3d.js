@@ -51,7 +51,7 @@
       [[0, 1, 0], [1, 0, 0], [0, 0, -1]],
       [[0, -1, 0], [1, 0, 0], [0, 0, 1]]
     ];
-    const pos = [], nrm = [], uv = [], face = [], flat = [], idx = [];
+    const pos = [], nrm = [], uv = [], face = [], flat = [], tu = [], tv = [], idx = [];
     const n1 = s.length;
     faces.forEach(([n, u, v], f) => {
       const base = pos.length / 3;
@@ -67,84 +67,162 @@
         uv.push((x + 1) / 2, (y + 1) / 2);
         face.push(f);
         flat.push(d[0] * n[0] + d[1] * n[1] + d[2] * n[2]);
+        tu.push(u[0], u[1], u[2]); tv.push(v[0], v[1], v[2]);
       }
       for (let j = 0; j < n1 - 1; j++) for (let i = 0; i < n1 - 1; i++) {
         const q = base + j * n1 + i;
         idx.push(q, q + 1, q + n1, q + 1, q + n1 + 1, q + n1);
       }
     });
-    return { pos: new Float32Array(pos), nrm: new Float32Array(nrm), uv: new Float32Array(uv), face: new Float32Array(face), flat: new Float32Array(flat), idx: new Uint16Array(idx) };
+    return { pos: new Float32Array(pos), nrm: new Float32Array(nrm), uv: new Float32Array(uv), face: new Float32Array(face), flat: new Float32Array(flat), tu: new Float32Array(tu), tv: new Float32Array(tv), idx: new Uint16Array(idx) };
   }
   let MESH = null;
   const DEFAULT_DESIGN = { base: [0.99, 0.965, 0.915], ink: [0.85, 0.08, 0.38], spec: 0.6, shin: 56 };
 
+  // Shaders. Lighting is "studio IBL without textures": a procedural soft-box environment sampled by the
+  // reflected view vector and mixed by Schlick fresnel, over a wrapped diffuse with soft edge/corner occlusion.
   const VS = `
 attribute vec3 aPos; attribute vec3 aNrm; attribute vec2 aUv; attribute float aFace; attribute float aFlat;
+attribute vec3 aU; attribute vec3 aV;
 uniform mat3 uRot; uniform float uF, uAspect, uDist; uniform float uL[6];
-varying vec3 vN; varying vec2 vUv; varying vec2 vCell; varying float vFlat; varying float vFront; varying vec3 vObj; varying float vFace;
+varying vec3 vN; varying vec3 vView; varying vec4 vObj; varying vec4 vUvC; varying vec4 vMisc;
+const vec3 KEY = vec3(-0.4001, 0.7113, 0.5779);
 void main() {
-  vObj = aPos; vFace = aFace;
   vec3 p = uRot * aPos;
   vN = uRot * aNrm;
   int fi = int(aFace + 0.5);
   float L = 0.0;
   for (int i = 0; i < 6; i++) { if (i == fi) L = uL[i]; }
-  vCell = vec2(mod(L, 6.0), floor(L / 6.0 + 0.001));
-  vUv = aUv; vFlat = aFlat; vFront = fi == 0 ? 1.0 : 0.0;
+  vUvC = vec4(aUv, mod(L, 6.0), floor(L / 6.0 + 0.001));
+  // key-light direction expressed in this face's letter (u, v) space, for the engraved inner shadow
+  vec2 luv = vec2(dot(KEY, uRot * aU), dot(KEY, uRot * aV));
+  vMisc = vec4(luv, aFlat, fi == 0 ? 1.0 : 0.0);
+  vObj = vec4(aPos, aFace);
   float z = p.z - uDist;
+  vView = vec3(-p.x, -p.y, -z);
   gl_Position = vec4(p.x * uF / uAspect, p.y * uF, z * -1.0202 - 0.20202, -z);
 }`;
   const FS = `
 precision mediump float;
 uniform sampler2D uTex; uniform float uGlow;
 uniform vec3 uBase, uBase2, uInk, uInk2; uniform float uSpec, uShin, uPat, uInkGlow, uMetal;
-varying vec3 vN; varying vec2 vUv; varying vec2 vCell; varying float vFlat; varying float vFront; varying vec3 vObj; varying float vFace;
-float glyph(vec2 uv) {
+varying vec3 vN; varying vec3 vView; varying vec4 vObj; varying vec4 vUvC; varying vec4 vMisc;
+const vec3 KEY = vec3(-0.4001, 0.7113, 0.5779);
+float glyph(vec2 uv, float bias) {
   if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) return 0.0;
-  return texture2D(uTex, (vCell + vec2(uv.x, 1.0 - uv.y)) / 6.0).a;
+  return texture2D(uTex, (vUvC.zw + vec2(uv.x, 1.0 - uv.y)) / 6.0, bias).a;
 }
 float hash(vec3 p) { return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }
-float altFace() { return mod(floor(vFace + 0.5), 2.0); }   // 0 on faces 0,2,4 ; 1 on faces 1,3,5
+float altFace() { return mod(floor(vObj.w + 0.5), 2.0); }   // 0 on faces 0,2,4 ; 1 on faces 1,3,5
 vec3 surface(vec3 p) {
   if (uPat < 0.5) return uBase;
   if (uPat > 3.5) return altFace() > 0.5 ? uBase2 : uBase;     // two-tone team colors
-  if (uPat < 1.5) {               // marble veins
-    float n = sin(p.x * 3.6 + sin(p.y * 2.9 + sin(p.z * 2.3) * 1.7) * 2.4 + p.z * 1.4);
-    return mix(uBase, uBase2, smoothstep(0.78, 1.0, abs(n)) * 0.8);
+  if (uPat < 1.5) {               // marble: broad veins + fine secondary veins + soft clouding
+    float w = sin(p.y * 2.9 + sin(p.z * 2.3) * 1.7);
+    float n = sin(p.x * 3.6 + w * 2.4 + p.z * 1.4);
+    float f = sin(p.z * 4.7 - p.x * 3.3 + n * 2.6 + w * 1.9 + p.y * 1.3);
+    float v = smoothstep(0.80, 1.0, abs(n)) * 0.85 + smoothstep(0.82, 1.0, abs(f)) * 0.16;
+    vec3 c = mix(uBase, uBase2, v);
+    return c * (0.96 + 0.04 * sin(p.x * 1.7 + p.y * 2.3 + p.z * 1.1));
   }
-  if (uPat < 2.5) {               // wood grain rings
+  if (uPat < 2.5) {               // wood grain rings + fine fibres
     float r = length(p.xz * vec2(1.0, 0.55) + vec2(0.9, 0.4)) * 6.5 + sin(p.y * 2.2) * 0.45 + sin(p.x * 11.0 + p.y * 3.0) * 0.04;
-    return mix(uBase, uBase2, smoothstep(0.15, 0.85, abs(fract(r) - 0.5) * 2.0));
+    float ring = smoothstep(0.15, 0.85, abs(fract(r) - 0.5) * 2.0);
+    float fibre = sin(r * 31.0 + p.y * 9.0) * 0.5 + 0.5;
+    return mix(uBase, uBase2, ring) * (0.94 + 0.06 * fibre);
   }
   vec3 neb = mix(uBase, uBase2, 0.5 + 0.5 * sin(p.x * 2.2 + p.y * 1.7 - p.z * 1.3));  // galaxy
+  neb += vec3(0.10, 0.04, 0.16) * smoothstep(0.55, 1.0, sin(p.x * 3.1 - p.y * 2.4 + p.z * 2.9));
   vec3 c = fract(p * 24.0) - 0.5;
-  float star = step(0.965, hash(floor(p * 24.0))) * smoothstep(0.32, 0.0, length(c));
+  float h = hash(floor(p * 24.0));
+  float star = step(0.955, h) * smoothstep(0.34, 0.0, length(c)) * (0.6 + 4.0 * (h - 0.955));
   return neb + vec3(star);
 }
+// Rectangular soft box centred on direction d with half-sizes w (along t) and w2 (along b).
+float box(vec3 R, vec3 d, vec3 t, float w, float w2, float s) {
+  vec3 b = cross(d, t);
+  float x = abs(dot(R, t)), y = abs(dot(R, b));
+  return smoothstep(w + s, w - s, x) * smoothstep(w2 + s, w2 - s, y) * step(0.0, dot(R, d));
+}
+// Procedural studio environment (view space): floor, horizon, sky and three soft boxes.
+vec3 studio(vec3 R, float s) {
+  vec3 c = mix(vec3(0.09, 0.07, 0.13), vec3(0.42, 0.39, 0.52), smoothstep(-0.45, 0.12, R.y));
+  c = mix(c, vec3(0.64, 0.64, 0.76), smoothstep(0.12, 0.95, R.y));
+  c += vec3(4.2, 4.1, 3.9) * box(R, KEY, vec3(0.8222, 0.0, 0.5692), 0.42, 0.30, s);                 // key, front-left-top
+  c += vec3(2.5, 2.5, 2.6) * box(R, vec3(0.0, 0.8638, -0.5039), vec3(1.0, 0.0, 0.0), 0.55, 0.2, s * 1.4); // overhead
+  c += vec3(1.7, 1.75, 2.0) * box(R, vec3(0.9539, 0.0, -0.3), vec3(0.0, 1.0, 0.0), 0.75, 0.07, s * 0.7); // right strip
+  c += vec3(1.0, 0.9, 1.15) * box(R, vec3(-0.9539, 0.0, -0.3), vec3(0.0, 1.0, 0.0), 0.6, 0.05, s * 0.7); // left strip
+  c += vec3(0.95, 0.88, 0.82) * smoothstep(0.5, 0.97, dot(R, vec3(-0.8513, -0.3005, 0.4303)));         // low left bounce card
+  c += vec3(0.30, 0.28, 0.36) * smoothstep(0.55, 1.0, dot(R, vec3(0.18, 0.12, 0.976)));
+  return c;
+}
+vec3 shoulder(vec3 c) { vec3 t = max(c - 0.78, 0.0); return min(c, 0.78) + 0.22 * (1.0 - exp(-t * 4.5)); }
 void main() {
   vec3 N = normalize(vN);
-  vec3 Ld = normalize(vec3(-0.45, 0.8, 0.65));
-  float onFace = smoothstep(0.985, 1.0, vFlat);
-  float a  = glyph(vUv) * onFace;
-  float aT = glyph(vUv + vec2(-0.012, 0.016)) * onFace;
-  float aB = glyph(vUv + vec2(0.012, -0.016)) * onFace;
-  float glow = uGlow * vFront;
+  vec3 V = normalize(vView);
+  vec2 uv = vUvC.xy;
+  float front = vMisc.w;
+  float onFace = smoothstep(0.985, 1.0, vMisc.z);
+  // ---- engraved letter: crisp ink, soft inner shadow on the light side, lit wall opposite, groove halo ----
+  float ll = length(vMisc.xy);
+  vec2 dl = vMisc.xy / max(ll, 0.001);
+  float depth = 0.008 + 0.02 * ll;
+  float a  = smoothstep(0.12, 0.88, glyph(uv, -0.4)) * onFace;
+  float aS = glyph(uv + dl * depth, 1.6) * onFace;           // blurred, toward the light
+  float aL = glyph(uv - dl * depth * 0.55, -0.4) * onFace;   // sharp, away from the light
+  float aW = glyph(uv, 3.2) * onFace;                        // wide blur around the glyph
+  float inShade = a * (1.0 - aS);
+  float inLit = a * (1.0 - aL);
+  float halo = aW * (1.0 - a);
+  float g = uGlow * front;
   vec3 inkBase = (uPat > 3.5 && altFace() > 0.5) ? uInk2 : uInk;
-  vec3 ink = mix(inkBase, vec3(1.0, 0.62, 0.05), glow);
-  vec3 base = mix(surface(vObj), ink, a);
-  base *= 1.0 - 0.45 * a * (1.0 - aT);
-  base += vec3(0.22) * a * (1.0 - aB);
-  float diff = max(dot(N, Ld), 0.0);
+  vec3 ink = mix(inkBase, vec3(1.0, 0.62, 0.05), g);
+  vec3 surf = surface(vObj.xyz);
+  // ---- lighting terms ----
+  float metal = uMetal * (1.0 - a);   // letters are painted, never metallic
+  float lum = dot(surf, vec3(0.299, 0.587, 0.114));
+  float pale = smoothstep(0.55, 0.9, lum) * (1.0 - metal) * (1.0 - a);
+  float ndl = dot(N, KEY);
+  float diff = max(ndl, 0.0);
+  float wrap = max((ndl + 0.45) / 1.45, 0.0);
+  diff = mix(diff, wrap, 0.15 + 0.3 * pale);
   float hemi = 0.5 + 0.5 * N.y;
-  vec3 H = normalize(Ld + vec3(0.0, 0.0, 1.0));
-  float spec = pow(max(dot(N, H), 0.0), uShin) * uSpec * (1.0 - 0.7 * a);
-  float ao = mix(0.86, 1.0, smoothstep(0.7, 1.0, vFlat));
-  float rim = pow(1.0 - max(N.z, 0.0), 3.0);
-  vec3 col = base * (0.3 + 0.58 * diff + 0.22 * hemi) * ao;
-  col += mix(vec3(1.0), uBase * 1.4, uMetal) * spec;
-  col += vec3(1.0, 0.45, 0.75) * rim * 0.14;
-  col += ink * (glow * 0.45 + uInkGlow + 0.2) * a;
-  gl_FragColor = vec4(col, 1.0);
+  vec3 q = smoothstep(vec3(0.45), vec3(1.0), abs(vObj.xyz));
+  float edge = clamp(q.x + q.y + q.z - 1.0, 0.0, 2.0);       // 0 face centre, ~1 edges, ~2 corners
+  float ao = (1.0 - 0.13 * edge) * (1.0 - 0.18 * halo * (1.0 - uInkGlow));
+  float NdV = max(dot(N, V), 0.0);
+  float fres = pow(1.0 - NdV, 5.0);
+  float gloss = clamp((uShin - 15.0) / 75.0, 0.0, 1.0);
+  float soft = mix(0.34, 0.07, gloss);
+  vec3 R = reflect(-V, N);
+  vec3 env = studio(R, soft) * mix(0.55, 1.0, gloss);
+  // ---- albedo with engraving ----
+  vec3 base = mix(surf, ink, a);
+  base *= 1.0 - 0.55 * inShade;
+  vec3 dcol = base * (0.28 + 0.6 * diff + 0.24 * hemi) * ao;
+  dcol += surf * vec3(1.0, 0.72, 0.5) * 0.10 * pale * (1.0 - diff);   // warm subsurface bounce
+  dcol += base * vec3(0.10, 0.08, 0.07) * clamp(-N.y, 0.0, 1.0) * ao;  // warm floor bounce
+  dcol += ink * inLit * (0.28 + 0.4 * diff);
+  dcol *= 1.0 - metal * 0.7;
+  // ---- reflections: clear coat for dielectrics, tinted mirror for metal ----
+  vec3 F0 = mix(vec3(0.045), surf * 1.15, metal);
+  vec3 F = F0 + (vec3(1.0) - F0) * fres * (0.25 + 0.75 * gloss);
+  float coat = uSpec * (1.0 - 0.45 * a * (1.0 - metal));
+  vec3 refl = env * F * coat * mix(0.7, 1.0, ao);
+  refl *= mix(1.0, 1.35, metal);
+  vec3 H = normalize(KEY + V);
+  float hot = pow(max(dot(N, H), 0.0), uShin * 2.5) * uSpec * (1.0 - 0.7 * a) * (0.5 + 0.5 * gloss);
+  vec3 col = dcol + refl + mix(vec3(1.0), surf * 1.3, metal) * hot;
+  // rim light that ties the die into the purple scene
+  col += vec3(0.55, 0.42, 1.0) * pow(1.0 - NdV, 3.0) * (0.13 - 0.07 * lum) * ao;
+  // ink emission (neon/lava) and its glow bleeding onto the face
+  col += ink * (g * 0.45 + uInkGlow + 0.18) * a;
+  col += ink * halo * (uInkGlow * 0.55 + g * 0.35);
+  // landing: quick shine sweep across the rolled face while the glow ramps up
+  float sweep = smoothstep(0.13, 0.0, abs((uv.x + uv.y) * 0.5 - (uGlow * 1.5 - 0.25))) * front * onFace;
+  col += vec3(1.0, 0.93, 0.78) * sweep * 0.55 * (1.0 - a * 0.5);
+  col += ink * a * 4.0 * g * (1.0 - g) * 0.35;
+  gl_FragColor = vec4(shoulder(col), 1.0);
 }`;
 
   function compile(gl, type, src) {
@@ -180,6 +258,7 @@ void main() {
         const l = gl.getAttribLocation(prog, name); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, size, gl.FLOAT, false, 0, 0);
       };
       buf(MESH.pos, 'aPos', 3); buf(MESH.nrm, 'aNrm', 3); buf(MESH.uv, 'aUv', 2); buf(MESH.face, 'aFace', 1); buf(MESH.flat, 'aFlat', 1);
+      buf(MESH.tu, 'aU', 3); buf(MESH.tv, 'aV', 3);
       const ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, MESH.idx, gl.STATIC_DRAW);
       count = MESH.idx.length;
       ['uRot', 'uF', 'uAspect', 'uDist', 'uL', 'uTex', 'uGlow', 'uBase', 'uBase2', 'uInk', 'uInk2', 'uSpec', 'uShin', 'uPat', 'uInkGlow', 'uMetal'].forEach(n => (loc[n] = gl.getUniformLocation(prog, n)));

@@ -140,6 +140,16 @@
       chord([784, 988, 1175, 1568], 0.6, { type: 'triangle', vol: 0.11, strum: 0.05, delay: 0.06, verb: true });
       vib([30, 40, 25]);
     },
+    jingle() { // sleigh bells
+      if (!enabled || !ensure()) return;
+      const t0 = ctx.currentTime;
+      for (let i = 0; i < 14; i++) {
+        const t = t0 + i * 0.055 + Math.random() * 0.02, f = 2400 + Math.random() * 1800;
+        tone(f, 0.18, { at: t, type: 'sine', vol: 0.06 }); tone(f * 1.5, 0.12, { at: t, type: 'sine', vol: 0.03 });
+        noise(0.05, { at: t, freq: 7000, filter: 'highpass', vol: 0.05 });
+      }
+      [1568, 1976, 2349].forEach((fq, i) => tone(fq, 0.6, { type: 'triangle', vol: 0.07, delay: 0.1 + i * 0.12, verb: true }));
+    },
     buzzIn() {
       tone(392, 0.45, { type: 'sawtooth', lp: 2600, vol: 0.16 }); tone(523, 0.45, { type: 'square', lp: 2200, vol: 0.09 });
       noise(0.08, { freq: 2500, q: 1, vol: 0.2 }); vib([60, 30, 60]);

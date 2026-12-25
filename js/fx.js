@@ -17,6 +17,8 @@
   window.addEventListener('resize', resize);
 
   const PALETTE = ['#ffc93c', '#ff3d8b', '#2fe3c0', '#4da3ff', '#ffffff', '#ff9d00'];
+  const XMAS = ['#ff3b4e', '#3ddc84', '#ffd23c', '#ffffff', '#d4202e', '#1fa463'];
+  const pal = () => (window.ROLLEM_XMAS ? XMAS : PALETTE);
 
   function loop() {
     c.clearRect(0, 0, W, H);
@@ -59,7 +61,7 @@
           g: opts.gravity == null ? 0.28 : opts.gravity, drag: 0.96,
           s: (opts.size || 9) * (0.5 + Math.random()), rot: Math.random() * 6, vr: (Math.random() - 0.5) * 0.4,
           life: (opts.life || 70) * (0.6 + Math.random() * 0.6),
-          color: (opts.colors || PALETTE)[i % (opts.colors || PALETTE).length],
+          color: (opts.colors || pal())[i % (opts.colors || pal()).length],
           shape: opts.shape || (Math.random() < 0.6 ? 'rect' : Math.random() < 0.5 ? 'star' : 'dot')
         });
       }
@@ -72,7 +74,7 @@
         parts.push({
           x: Math.random() * W, y: -20 - Math.random() * H * 0.6, vx: (Math.random() - 0.5) * 2, vy: 2 + Math.random() * 3,
           g: 0.05, drag: 0.995, s: 8 + Math.random() * 8, rot: Math.random() * 6, vr: (Math.random() - 0.5) * 0.3,
-          life: 260 + Math.random() * 120, color: PALETTE[i % PALETTE.length], shape: 'rect'
+          life: 260 + Math.random() * 120, color: pal()[i % pal().length], shape: 'rect'
         });
       }
       kick();
